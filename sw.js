@@ -1,5 +1,5 @@
-﻿// Laterano Study - Unified Service Worker (Offline Cache & Performance)
-const CACHE_NAME = 'hihi-dich-v2.9-neobrutalism';
+﻿// Laterano Study - Unified Service Worker (Offline Cache & Fresh JSON Sync)
+const CACHE_NAME = 'hihi-dich-v3.0-neobrutalism';
 const CACHE_PREFIX = 'hihi-dich-';
 const STATIC_ASSETS = [
   './',
@@ -15,68 +15,70 @@ const STATIC_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.all(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
         STATIC_ASSETS.map((asset) =>
           fetch(new Request(asset, { cache: 'no-cache' }))
             .then((res) => (res && res.ok ? cache.put(asset, res) : null))
             .catch(() => null)
         )
-      );
-    })
+      )
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => (key.startsWith(CACHE_PREFIX) || key.startsWith('hihi-study-')) && key !== CACHE_NAME).map((key) => caches.delete(key))
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => {
+            if (key === CACHE_NAME) return false;
+            if (key.startsWith('hihi-dich-ios-') || key.startsWith('hihi-dichios-')) return false;
+            return key.startsWith(CACHE_PREFIX) || key.startsWith('hihi-study-');
+          })
+          .map((key) => caches.delete(key))
+      )
+    )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.headers.has('range')) return;
   const url = new URL(event.request.url);
 
-  // 1. Không cache manifest (vocab_manifest.json, vocab_manifest_indo.json) — dễ stale
-  if (url.pathname.includes('vocab_manifest')) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
+  if (url.pathname.endsWith('.mp3') || url.pathname.endsWith('.m4a')) return;
 
-  // 2. Cache fonts, audio and static JSON vocabulary files with CacheFirst strategy
+  // 1. Static fonts & images: CacheFirst
   if (
     url.hostname.includes('fonts.') ||
     url.hostname.includes('cdnjs.') ||
-    (url.pathname.endsWith('.json') && !url.pathname.includes('manifest')) ||
     url.pathname.endsWith('.webmanifest') ||
     url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.mp3') ||
-    url.pathname.endsWith('.m4a') ||
     url.pathname.endsWith('.webp') ||
     url.pathname.endsWith('.svg')
   ) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
-        return fetch(event.request).then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        }).catch(() => cached);
+        return fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return response;
+          })
+          .catch(() => cached || new Response('', { status: 504, statusText: 'Offline' }));
       })
     );
     return;
   }
 
-  // 3. HTML, CSS & Scripts: Network-first (revalidate HTTP cache) with Cache fallback
+  // 2. HTML, CSS, Scripts & JSON Vocabulary: Network-First (luôn nhận từ vựng mới khi có mạng, offline dùng cache)
   const networkReq = url.origin === self.location.origin
     ? new Request(event.request.url, { cache: 'no-cache' })
     : event.request;
@@ -89,6 +91,14 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') {
+            return caches.match('./index.html').then((fallback) => fallback || new Response('', { status: 504, statusText: 'Offline' }));
+          }
+          return new Response('', { status: 504, statusText: 'Offline' });
+        })
+      )
   );
 });

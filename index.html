@@ -16,6 +16,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>📖 Laterano Translation - Luyện Dịch Câu Song Ngữ</title>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,10 +26,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <link rel="manifest" href="./manifest.webmanifest">
     <script src="./laterano-pwa.js" defer></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@1.60.0"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.60.0/dist/umd/lucide.min.js" integrity="sha384-7t6ugxIvI5KM451iZguW/w4WR9KsajFzrdbn/efIoggU1wLCUBTbdndWJwbkPFQP" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <!-- Font Awesome: dùng cho các biểu tượng trong bộ UI dùng chung (BXH, Admin, Dropdown) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
@@ -1715,8 +1716,6 @@ body {
     <script>
         lucide.createIcons();
         const API_URL = "https://ai-free.ngxuanhai123.workers.dev/v1/chat/completions";
-        const AI_MODEL = "tranhieu13102003/gpt-6-luna";
-        const AI_KEY = "Ai@123";
         
         // --- 9-LANGUAGE MAPPING CONFIGURATION ---
         const DICH_LANGUAGES = {
@@ -2227,7 +2226,8 @@ body {
                 const response = await fetch(API_URL, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'X-Client': 'hihi-dich'
                     },
                     body: JSON.stringify({
                         messages: [
@@ -2833,7 +2833,6 @@ onAuthStateChanged(auth, async (user) => {
           uid: user.uid,
           displayName: user.displayName || "Học viên",
           photoURL: user.photoURL || "",
-          email: user.email,
           total_score: 0,
           tuvung_score: 0,
           chinhta_score: 0,
@@ -2923,7 +2922,6 @@ window.hihiUpdateScore = function(appKey, pointsToAdd) {
         uid: user.uid,
         displayName: user.displayName || "Học viên",
         photoURL: user.photoURL || "",
-        email: user.email,
         total_score: 0,
         tuvung_score: 0,
         chinhta_score: 0,

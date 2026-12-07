@@ -1,26 +1,53 @@
 ﻿// Cloudflare Worker: Dịch thuật & Chấm điểm thông minh với Edge Cache & Memory Cache
-// Bản bảo mật (Secured Version) - Chặn Origin:null, rate limit, timeout an toàn
+// Bản bảo mật (Hardened v2) - Chặn Origin giả mạo, Fetch Metadata, ẩn lỗi nội bộ, rate limit, timeout an toàn
 
 const MEMORY_CACHE = new Map();
-const MEMORY_CACHE_MAX = 300;
+const MEMORY_CACHE_MAX = 400;
 const MEMORY_TTL_MS = 60 * 60 * 1000;
+
+const ALLOWED_CLIENT_IDS = new Set([
+  'hihi-dich',
+  'hihi-tuvung',
+  'mem-ai-helper',
+  'laterano-web',
+  'laterano-addon',
+  'laterano-dich'
+]);
 
 async function sha256(str) {
   const buf = new TextEncoder().encode(str);
   const hashBuf = await crypto.subtle.digest('SHA-256', buf);
   const hashArr = Array.from(new Uint8Array(hashBuf));
-  return hashArr.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashArr.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function isAllowedOrigin(origin) {
-  if (!origin) return true;
-  if (origin === 'null') return false;
-
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+function isAllowedOrigin(origin, env) {
+  if (!origin || origin === 'null') return false;
   if (origin === 'https://ngxuanhai123.github.io') return true;
   if (/^https:\/\/([a-z0-9-]+\.)?memrise\.com$/i.test(origin)) return true;
-  if (origin.startsWith('chrome-extension://') || origin.startsWith('moz-extension://')) return true;
+  if (/^https:\/\/([a-z0-9-]+\.)?duolingo\.com$/i.test(origin)) return true;
 
+  if (env && env.ALLOW_LOCALHOST === 'true') {
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  }
+
+  if (env && typeof env.ALLOWED_EXTENSION_IDS === 'string' && env.ALLOWED_EXTENSION_IDS.trim()) {
+    const ids = env.ALLOWED_EXTENSION_IDS.split(',').map((s) => s.trim()).filter(Boolean);
+    for (const id of ids) {
+      if (origin === `chrome-extension://${id}` || origin === `moz-extension://${id}`) return true;
+    }
+  }
+  return false;
+}
+
+function isAuthorizedRequest(request, origin, env) {
+  const secFetchSite = request.headers.get('Sec-Fetch-Site');
+  if (origin) return isAllowedOrigin(origin, env);
+  if (secFetchSite && secFetchSite !== 'none' && secFetchSite !== 'same-origin') return false;
+  const clientHeader = (request.headers.get('X-Client') || '').trim();
+  if (clientHeader && ALLOWED_CLIENT_IDS.has(clientHeader)) return true;
+  const appToken = (request.headers.get('x-app-token') || '').trim();
+  if (env.APP_CLIENT_TOKEN && appToken && appToken === env.APP_CLIENT_TOKEN) return true;
   return false;
 }
 
@@ -51,19 +78,19 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
 
-    if (origin && !isAllowedOrigin(origin)) {
+    if (origin && !isAllowedOrigin(origin, env)) {
       return new Response(JSON.stringify({ error: 'Forbidden: Domain của bạn không được phép sử dụng API này.' }), {
         status: 403,
-        headers: { 'Content-Type': 'application/json', 'Vary': 'Origin' }
+        headers: { 'Content-Type': 'application/json', 'Vary': 'Origin, Sec-Fetch-Site' }
       });
     }
 
     const corsHeaders = {
-      'Access-Control-Allow-Origin': (origin && isAllowedOrigin(origin)) ? origin : 'https://ngxuanhai123.github.io',
+      'Access-Control-Allow-Origin': (origin && isAllowedOrigin(origin, env)) ? origin : 'https://ngxuanhai123.github.io',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-app-token',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client, x-app-token',
       'Access-Control-Max-Age': '86400',
-      'Vary': 'Origin',
+      'Vary': 'Origin, Sec-Fetch-Site',
     };
 
     if (request.method === 'OPTIONS') {
@@ -93,10 +120,17 @@ export default {
       });
     }
 
+    if (!isAuthorizedRequest(request, origin, env)) {
+      return new Response(JSON.stringify({ error: 'Forbidden: Yêu cầu thiếu xác thực ứng dụng hợp lệ.' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
     let body;
     try {
       body = await request.json();
-    } catch (e) {
+    } catch {
       return new Response(JSON.stringify({ error: 'Dữ liệu JSON không hợp lệ' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -189,7 +223,7 @@ export default {
         if (!aiRes.ok) {
           const errText = await aiRes.text().catch(() => '');
           console.error('Groq API Error:', aiRes.status, errText.slice(0, 200));
-          throw new Error(`Lỗi dịch vụ AI (${aiRes.status})`);
+          throw new Error('UPSTREAM_AI_ERROR');
         }
         const data = await aiRes.json();
         aiContent = (data.choices?.[0]?.message?.content || '').trim();
@@ -216,7 +250,7 @@ export default {
         if (!aiRes.ok) {
           const errText = await aiRes.text().catch(() => '');
           console.error('OpenAI API Error:', aiRes.status, errText.slice(0, 200));
-          throw new Error(`Lỗi dịch vụ AI (${aiRes.status})`);
+          throw new Error('UPSTREAM_AI_ERROR');
         }
         const data = await aiRes.json();
         aiContent = (data.choices?.[0]?.message?.content || '').trim();
@@ -253,9 +287,7 @@ export default {
       });
 
       if (ctx && typeof ctx.waitUntil === 'function') {
-        ctx.waitUntil(edgeCache.put(cacheKeyReq, responseToCache.clone()));
-      } else {
-        try { await edgeCache.put(cacheKeyReq, responseToCache.clone()); } catch (_) {}
+        ctx.waitUntil(edgeCache.put(cacheKeyReq, responseToCache.clone()).catch(() => {}));
       }
 
       return new Response(JSON.stringify(finalResult), {
@@ -266,10 +298,12 @@ export default {
         }
       });
     } catch (err) {
-      return new Response(JSON.stringify({
-        error: err.name === 'AbortError' ? 'AI xử lý quá thời gian (Timeout 12s). Vui lòng thử lại!' : err.message
-      }), {
-        status: 500,
+      console.error('dich worker error:', err);
+      const safeMsg = err.name === 'AbortError'
+        ? 'AI xử lý quá thời gian (Timeout 12s). Vui lòng thử lại!'
+        : 'Dịch vụ AI tạm thời bận. Vui lòng thử lại sau giây lát!';
+      return new Response(JSON.stringify({ error: safeMsg }), {
+        status: 502,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     } finally {
