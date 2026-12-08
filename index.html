@@ -1843,16 +1843,6 @@ body {
                 moon.classList.toggle('hidden', !isDark);
             }
         }
-        function toggleDarkMode() {
-            if (typeof toggleHiHiSysTheme === 'function') {
-                toggleHiHiSysTheme();
-            } else {
-                const html = document.documentElement;
-                html.classList.toggle('dark');
-            }
-            syncDichThemeIcons();
-            saveConfig();
-        }
         function toggleZen() { document.body.classList.toggle('zen-mode'); }
         function toggleSidebar() { document.getElementById('sidebar').classList.toggle('hidden'); }
         
