@@ -73,7 +73,7 @@
             border: 1px solid #2d3748;
         }
         .zen-mode #sidebar { display: none; }
-        .zen-mode main { max-width: 900px; margin: 0 auto; }
+        .zen-mode main { max-width: 1400px; margin: 0 auto; width: 100%; }
 
         select option { background: white; color: #0f172a; }
         .dark select option { background: #1e293b; color: #f8fafc; }
@@ -1480,7 +1480,7 @@ body {
 
 
 
-    <div id="app" class="flex flex-col lg:flex-row min-h-screen">
+    <div id="app" class="flex flex-col lg:flex-row min-h-screen max-w-[1560px] w-full mx-auto">
         
         <aside id="sidebar" class="w-full lg:w-80 glass border-r p-6 order-2 lg:order-1 transition-all duration-500">
             
@@ -1612,7 +1612,7 @@ body {
                             </button>
                             <button onclick="pasteFromClipboard('sourceText')" class="p-1 rounded-md transition-colors" style="background:var(--color-surface);color:var(--color-ink);border:1.5px solid var(--color-ink);" title="Dán"><i data-lucide="clipboard-paste" class="w-3 h-3"></i></button>
                         </div>
-                        <textarea id="sourceText" rows="6" class="w-full rounded-2xl p-5 outline-none transition-all text-lg font-medium" style="background:var(--color-surface2);color:var(--color-ink);border:2px solid var(--color-ink);" placeholder="Dán văn bản hoặc nhấn 'AI Tạo văn bản'..."></textarea>
+                        <textarea id="sourceText" rows="8" class="w-full min-h-[190px] lg:min-h-[250px] rounded-2xl p-5 outline-none transition-all text-lg font-medium" style="background:var(--color-surface2);color:var(--color-ink);border:2px solid var(--color-ink);" placeholder="Dán văn bản hoặc nhấn 'AI Tạo văn bản'..."></textarea>
                     </div>
 
                     <div class="relative group">
@@ -1620,7 +1620,7 @@ body {
                             <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase" style="background:var(--color-surface);color:var(--color-green-deep);border:2px solid var(--color-ink);">Dịch</span>
                             <button onclick="copyToClipboard('translateText')" class="p-1 rounded-md transition-colors" style="background:var(--color-surface);color:var(--color-ink);border:1.5px solid var(--color-ink);" title="Sao chép"><i data-lucide="copy" class="w-3 h-3"></i></button>
                         </div>
-                        <textarea id="translateText" rows="6" class="w-full rounded-2xl p-5 outline-none transition-all text-lg font-medium" style="background:var(--color-surface2);color:var(--color-ink);border:2px solid var(--color-ink);" placeholder="Viết bản dịch của bạn ở đây..."></textarea>
+                        <textarea id="translateText" rows="8" class="w-full min-h-[190px] lg:min-h-[250px] rounded-2xl p-5 outline-none transition-all text-lg font-medium" style="background:var(--color-surface2);color:var(--color-ink);border:2px solid var(--color-ink);" placeholder="Viết bản dịch của bạn ở đây..."></textarea>
                     </div>
                 </div>
 
@@ -1657,7 +1657,7 @@ body {
 
                 <div class="glass p-8 rounded-[2.5rem] border-none shadow-xl">
                     <h3 class="font-bold mb-6 flex items-center gap-2"><i data-lucide="languages" class="text-sky-500"></i> Từ vựng "vàng"</h3>
-                    <div id="vocabList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+                    <div id="vocabList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4"></div>
                     <button onclick="copyToClipboard('vocabList')" class="mt-4 text-xs text-slate-400 hover:text-sky-500 flex items-center gap-1"><i data-lucide="copy" class="w-3 h-3"></i> Copy vocab list</button>
                 </div>
 
@@ -1677,41 +1677,44 @@ body {
         </main>
     </div>
 
-    <div id="focusOverlay" class="hidden fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md flex-col items-center justify-center p-4 md:p-20 transition-all duration-300">
-        <button onclick="exitFocusMode()" class="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-white/10 rounded-full">
+    <div id="focusOverlay" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[100020] bg-slate-900/95 backdrop-blur-md flex-col items-center justify-center p-4 md:p-10 lg:p-14 transition-all duration-300 overflow-y-auto">
+        <button type="button" onclick="exitFocusMode()" aria-label="Thoát chế độ tập trung" class="absolute top-5 right-5 p-3 text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-colors">
             <i data-lucide="x" class="w-6 h-6"></i>
         </button>
 
-        <div class="w-full max-w-3xl space-y-8 animate-slide-up">
-            <div class="w-full bg-slate-800 rounded-full h-2 mb-8">
+        <div class="w-full max-w-6xl space-y-6 lg:space-y-8 animate-slide-up">
+            <div class="w-full bg-slate-800 rounded-full h-2">
                 <div id="focusProgress" class="bg-gradient-to-r from-rose-500 to-orange-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
             </div>
 
-            <div class="text-center space-y-4">
-                <p class="text-xs font-bold text-rose-400 uppercase tracking-widest">Câu gốc (<span id="sentenceCounter">1/1</span>)</p>
-                <div id="focusSourceText" class="text-2xl md:text-4xl font-black text-white leading-tight flex flex-wrap justify-center gap-x-2 gap-y-1">
-                    ...
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+                <div class="bg-slate-800/55 border border-slate-700/70 rounded-3xl p-6 lg:p-8 flex flex-col justify-center text-center space-y-4">
+                    <p class="text-xs font-bold text-rose-400 uppercase tracking-widest">Câu gốc (<span id="sentenceCounter">1/1</span>)</p>
+                    <div id="focusSourceText" class="text-2xl md:text-3xl font-black text-white leading-snug flex flex-wrap justify-center gap-x-2 gap-y-1">
+                        ...
+                    </div>
+                    <div class="flex justify-center gap-4 mt-2">
+                        <p class="text-xs text-slate-400"><i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5 inline"></i> Bấm vào từ để xem nghĩa</p>
+                    </div>
+                    <div class="flex justify-center gap-4">
+                        <button type="button" id="focusSpeakBtn" onclick="toggleSpeakFocus()" aria-label="Đọc câu gốc" class="text-slate-300 hover:text-rose-400 transition-colors p-2.5 bg-white/5 rounded-full"><i data-lucide="volume-2" class="w-6 h-6"></i></button>
+                    </div>
                 </div>
-                <div class="flex justify-center gap-4 mt-2">
-                    <p class="text-[10px] text-slate-500"><i data-lucide="mouse-pointer-2" class="w-3 h-3 inline"></i> Bấm vào từ để xem nghĩa</p>
-                </div>
-                <div class="flex justify-center gap-4">
-                    <button id="focusSpeakBtn" onclick="toggleSpeakFocus()" class="text-slate-400 hover:text-rose-400 transition-colors p-2"><i data-lucide="volume-2" class="w-6 h-6"></i></button>
-                </div>
-            </div>
 
-            <div class="relative w-full">
-                <input type="text" id="focusInput" 
-                    class="w-full bg-transparent border-b-2 border-slate-700 text-center text-xl md:text-2xl text-sky-400 py-4 outline-none focus:border-sky-500 placeholder-slate-600 transition-all" 
-                    placeholder="Nhập bản dịch và nhấn Enter..." autocomplete="off">
-                <div class="mt-4 text-center">
-                    <p class="text-xs text-slate-500 italic">Nhấn <kbd class="px-2 py-1 bg-slate-800 rounded text-slate-300 font-sans">Enter</kbd> để qua câu tiếp theo</p>
+                <div class="bg-slate-800/35 border border-slate-700/60 rounded-3xl p-6 lg:p-8 flex flex-col justify-center">
+                    <label for="focusInput" class="text-xs font-bold text-sky-400 uppercase tracking-widest mb-3 text-center lg:text-left">Bản dịch của bạn</label>
+                    <input type="text" id="focusInput" 
+                        class="w-full bg-slate-900/60 border-2 border-slate-700 rounded-2xl text-center lg:text-left text-xl md:text-2xl text-sky-300 px-5 py-4 outline-none focus:border-sky-500 placeholder-slate-500 transition-all" 
+                        placeholder="Nhập bản dịch và nhấn Enter..." autocomplete="off">
+                    <div class="mt-4 text-center lg:text-left">
+                        <p class="text-xs text-slate-400 italic">Nhấn <kbd class="px-2 py-1 bg-slate-800 rounded text-slate-200 font-sans">Enter</kbd> để qua câu tiếp theo</p>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 bg-slate-800 text-white rounded-xl shadow-lg hidden transition-opacity duration-300 z-[110]"></div>
+    <div id="toast" class="fixed bottom-16 lg:bottom-6 right-4 px-6 py-3 bg-slate-800 text-white rounded-xl shadow-lg hidden transition-opacity duration-300 z-[100050]"></div>
 
     <script>
         lucide.createIcons();
@@ -1844,7 +1847,7 @@ body {
             }
         }
         function toggleZen() { document.body.classList.toggle('zen-mode'); }
-        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('hidden'); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('max-lg:hidden'); }
         
         // --- LANGUAGE LOGIC ---
         const sourceSelect = document.getElementById('sourceLangSelect');
